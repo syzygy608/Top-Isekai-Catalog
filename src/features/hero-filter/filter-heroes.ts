@@ -26,8 +26,12 @@ export function heroHasEffect(hero: Hero, effectType: EffectType): boolean {
   );
 }
 
-export function filterHeroes(heroes: readonly Hero[], filters: HeroFilters): Hero[] {
+export function filterHeroes(heroes: readonly Hero[], filters: HeroFilters, query = ''): Hero[] {
+  const terms = query.normalize('NFKC').toLowerCase().trim().split(/\s+/).filter(Boolean);
+
   return heroes.filter((hero) => {
+    const name = `${hero.name} ${hero.id}`.normalize('NFKC').toLowerCase();
+    const matchQuery = terms.every((term) => name.includes(term));
     const matchFaction = filters.factions.length === 0 || filters.factions.includes(hero.faction);
     const matchOrigin = filters.origins.length === 0 ||
       filters.origins.some((origin) => heroMatchesOrigin(hero, origin));
@@ -40,7 +44,7 @@ export function filterHeroes(heroes: readonly Hero[], filters: HeroFilters): Her
     const matchTag = filters.tags.length === 0 ||
       filters.tags.some((tag) => hero.tags.includes(tag));
 
-    return matchFaction && matchOrigin && matchPosition && matchTacticalRole && matchEffect && matchTag;
+    return matchQuery && matchFaction && matchOrigin && matchPosition && matchTacticalRole && matchEffect && matchTag;
   });
 }
 

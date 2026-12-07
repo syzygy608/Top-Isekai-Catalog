@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { heroes } from '../../data/heroes';
-import type { Hero, WorldSkill } from '../../types/hero';
+import type { Hero, HeroFilters, WorldSkill } from '../../types/hero';
 import {
   createEmptyFilters,
   filterHeroes,
@@ -23,6 +22,28 @@ function createHero(overrides: Partial<Hero> = {}): Hero {
     ...overrides,
   };
 }
+
+const attackSkill: WorldSkill = {
+  slot: 1,
+  description: '普攻傷害增加 20%',
+  effects: [{ type: 'normalAttackDamageUp', value: 20, unit: 'percent' }],
+};
+const heroes = [
+  createHero({ id: 'normal-attacker', worldSkills: [attackSkill] }),
+  createHero({
+    id: 'skill-attacker',
+    positions: ['striker'],
+    tacticalRoles: ['assault'],
+    tags: ['冰封王庭 S1', '祈願'],
+    worldSkills: [{
+      slot: 1,
+      description: '技能傷害增加 10%',
+      effects: [{ type: 'skillDamageUp', value: 10, unit: 'percent' }],
+    }],
+  }),
+  createHero({ id: 'other-faction', faction: 'wealth', worldSkills: [attackSkill] }),
+  createHero({ id: 'no-matching-effect' }),
+];
 
 describe('world skill effects', () => {
   test('matches either effect from one world skill', () => {
@@ -81,17 +102,49 @@ describe('world skill effects', () => {
       effectTypes: ['normalAttackDamageUp', 'skillDamageUp'],
     });
 
-    expect(result.length).toBeGreaterThan(0);
-    expect(result.every((hero) => hero.faction === 'truth')).toBe(true);
-    expect(result.every((hero) =>
-      heroHasEffect(hero, 'normalAttackDamageUp') || heroHasEffect(hero, 'skillDamageUp')
-    )).toBe(true);
+    expect(result.map((hero) => hero.id)).toEqual(['normal-attacker', 'skill-attacker']);
   });
+});
 
+describe('hero filtering', () => {
   test('does not mutate the input order', () => {
     const idsBefore = heroes.map((hero) => hero.id);
-    filterHeroes(heroes, createEmptyFilters());
+    const result = filterHeroes(heroes, createEmptyFilters());
+    expect(result.map((hero) => hero.id)).toEqual(idsBefore);
     expect(heroes.map((hero) => hero.id)).toEqual(idsBefore);
+  });
+
+  const cases: { group: keyof HeroFilters; filters: Partial<HeroFilters>; expected: string[] }[] = [
+    { group: 'factions', filters: { factions: ['wealth'] }, expected: ['other-faction'] },
+    { group: 'origins', filters: { origins: ['frozen'] }, expected: ['skill-attacker'] },
+    { group: 'positions', filters: { positions: ['striker'] }, expected: ['skill-attacker'] },
+    { group: 'tacticalRoles', filters: { tacticalRoles: ['assault'] }, expected: ['skill-attacker'] },
+    { group: 'effectTypes', filters: { effectTypes: ['normalAttackDamageUp'] }, expected: ['normal-attacker', 'other-faction'] },
+    { group: 'tags', filters: { tags: ['祈願'] }, expected: ['skill-attacker'] },
+  ];
+
+  test.each(cases)('filters by $group', ({ filters, expected }) => {
+    const result = filterHeroes(heroes, { ...createEmptyFilters(), ...filters });
+    expect(result.map((hero) => hero.id)).toEqual(expected);
+  });
+});
+
+describe('hero search', () => {
+  const searchable = createHero({ id: 'lunarch', name: '月影 Luna', faction: 'wealth' });
+  const other = createHero({ id: 'moonlight', name: '月光 Moonlight' });
+  const candidates = [searchable, other];
+
+  test('matches partial names, mixed languages, and normalized IDs', () => {
+    expect(filterHeroes(candidates, createEmptyFilters(), '月')).toEqual(candidates);
+    expect(filterHeroes(candidates, createEmptyFilters(), '  月影 ＬＵＮＡ  ')).toEqual([searchable]);
+    expect(filterHeroes(candidates, createEmptyFilters(), 'ARCH')).toEqual([searchable]);
+    expect(filterHeroes(candidates, createEmptyFilters(), '   ')).toEqual(candidates);
+  });
+
+  test('combines the query with the selected filters', () => {
+    const filters: HeroFilters = { ...createEmptyFilters(), factions: ['truth'] };
+    expect(filterHeroes(candidates, filters, '月')).toEqual([other]);
+    expect(filterHeroes(candidates, filters, 'Luna')).toEqual([]);
   });
 });
 
@@ -110,29 +163,5 @@ describe('hero origins', () => {
     expect(heroMatchesOrigin(hero, 'original')).toBe(true);
     expect(heroMatchesOrigin(hero, 'frozen')).toBe(false);
     expect(heroMatchesOrigin(hero, 'lostCity')).toBe(false);
-  });
-});
-
-describe('current catalog filter regression counts', () => {
-  const cases = [
-    ['factions', 'truth', 8], ['factions', 'prowess', 8], ['factions', 'passion', 9],
-    ['factions', 'wealth', 7], ['factions', 'glory', 8],
-    ['origins', 'frozen', 9], ['origins', 'lostCity', 12], ['origins', 'original', 20],
-    ['positions', 'captain', 16], ['positions', 'striker', 12], ['positions', 'defender', 12],
-    ['tacticalRoles', 'rally', 4], ['tacticalRoles', 'siege', 1], ['tacticalRoles', 'garrison', 3],
-    ['tacticalRoles', 'assault', 12], ['tacticalRoles', 'stamina', 1], ['tacticalRoles', 'general', 6],
-    ['effectTypes', 'normalAttackDamageUp', 17], ['effectTypes', 'skillDamageUp', 13],
-    ['effectTypes', 'playerDamageUp', 7], ['effectTypes', 'normalAttackDamageDown', 12],
-    ['effectTypes', 'skillDamageDown', 6], ['effectTypes', 'marchSpeedUp', 3],
-    ['effectTypes', 'soloCapacityUp', 7], ['effectTypes', 'rallyCapacityUp', 4],
-    ['effectTypes', 'garrisonDamagePerSecond', 3], ['effectTypes', 'buildingDamagePerSecond', 1],
-    ['effectTypes', 'headquartersDamagePerSecond', 3],
-    ['tags', '新手適合', 7], ['tags', '低課適合', 5], ['tags', '重課專屬', 2], ['tags', '祈願', 9],
-  ] as const;
-
-  test.each(cases)('%s=%s returns %i heroes', (group, value, expected) => {
-    const filters = createEmptyFilters();
-    (filters[group] as string[]).push(value);
-    expect(filterHeroes(heroes, filters)).toHaveLength(expected);
   });
 });

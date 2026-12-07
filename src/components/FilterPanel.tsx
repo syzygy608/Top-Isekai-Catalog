@@ -1,39 +1,62 @@
+import type { Ref } from 'react';
 import type { FilterGroupKey, HeroFilters } from '../types/hero';
 import { FILTER_GROUPS } from '../data/filter-options';
 import { FilterGroup } from './FilterGroup';
 
 interface FilterPanelProps {
   filters: HeroFilters;
+  query: string;
+  searchRef: Ref<HTMLInputElement>;
   resultCount: number;
+  totalCount: number;
   expanded: boolean;
   onExpandedChange: (expanded: boolean) => void;
+  onQueryChange: (query: string) => void;
   onToggle: <K extends FilterGroupKey>(groupKey: K, value: HeroFilters[K][number]) => void;
   onClear: () => void;
+  onViewResults: () => void;
 }
 
 export function FilterPanel({
   filters,
+  query,
+  searchRef,
   resultCount,
+  totalCount,
   expanded,
   onExpandedChange,
+  onQueryChange,
   onToggle,
   onClear,
+  onViewResults,
 }: FilterPanelProps) {
   const activeCount = Object.values(filters).reduce((total, values) => total + values.length, 0);
 
   return (
     <section className="command-panel" aria-labelledby="filter-panel-title">
+      <div className="hero-search" role="search" aria-label="角色搜尋">
+        <label className="hero-search__label" htmlFor="hero-search-input">搜尋角色</label>
+        <input
+          ref={searchRef}
+          id="hero-search-input"
+          className="hero-search__input"
+          type="search"
+          placeholder="輸入中文或英文名稱"
+          autoComplete="off"
+          value={query}
+          onChange={(event) => onQueryChange(event.currentTarget.value)}
+        />
+      </div>
       <div className="command-panel__bar">
         <div className="command-panel__bar-left">
-          <h2 id="filter-panel-title" className="command-panel__title">篩選面板</h2>
-          {activeCount > 0 && <span className="badge-dot">已套用 {activeCount} 個條件</span>}
+          <h2 id="filter-panel-title" className="command-panel__title">角色篩選</h2>
+          <p className="command-panel__count" role="status" aria-atomic="true">
+            顯示 <strong>{resultCount}</strong> / {totalCount} 位角色
+          </p>
         </div>
         <div className="command-panel__bar-right">
-          <span className="command-panel__count command-panel__count--desktop" aria-live="polite">
-            共找到 <strong>{resultCount}</strong> 位
-          </span>
-          {activeCount > 0 && (
-            <button type="button" className="clear-button" onClick={onClear}>清除條件</button>
+          {(activeCount > 0 || query.length > 0) && (
+            <button type="button" className="clear-button" onClick={onClear}>重設</button>
           )}
           <button
             type="button"
@@ -42,29 +65,27 @@ export function FilterPanel({
             aria-controls="filter-panel-body"
             onClick={() => onExpandedChange(!expanded)}
           >
-            {expanded ? '收起' : '展開'}
+            {expanded ? '收起篩選' : '展開篩選'}{activeCount > 0 && ` (${activeCount})`}
             <span aria-hidden="true" className={`chevron ${expanded ? 'chevron--up' : ''}`}>▾</span>
           </button>
         </div>
       </div>
 
-      {expanded && (
-        <div id="filter-panel-body" className="command-panel__body">
-          {FILTER_GROUPS.map((group) => (
-            <FilterGroup
-              key={group.key}
-              groupKey={group.key}
-              label={group.label}
-              options={group.options}
-              currentState={filters[group.key]}
-              onToggle={onToggle}
-            />
-          ))}
-          <div className="command-panel__count command-panel__count--mobile" aria-live="polite">
-            共找到 <strong>{resultCount}</strong> 位
-          </div>
-        </div>
-      )}
+      <div id="filter-panel-body" className="command-panel__body" hidden={!expanded}>
+        {FILTER_GROUPS.map((group) => (
+          <FilterGroup
+            key={group.key}
+            groupKey={group.key}
+            label={group.label}
+            options={group.options}
+            currentState={filters[group.key]}
+            onToggle={onToggle}
+          />
+        ))}
+        <button type="button" className="command-panel__results" onClick={onViewResults}>
+          查看結果（{resultCount}）
+        </button>
+      </div>
     </section>
   );
 }

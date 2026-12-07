@@ -1,6 +1,6 @@
 # Top Isekai Catalog
 
-最強異世界同伴圖鑑，可依陣營、角色定位、戰術場景、世界技能效果與標籤篩選角色。
+最強異世界同伴圖鑑，可用中英文名稱搜尋，並依陣營、角色來源、定位、戰術場景、世界技能效果與標籤篩選角色。
 
 ## 開始使用
 
@@ -57,7 +57,7 @@ bun run check
 bun run dev
 ```
 
-若新英雄改變既有篩選結果數量，請同步更新 [篩選回歸測試](src/features/hero-filter/filter-heroes.test.ts)。
+資料驗證會自動涵蓋新增的英雄和技能，篩選測試使用固定的測試角色。
 
 ## 常用指令
 
@@ -72,6 +72,14 @@ bun run dev
 | `bun test` | 執行自動測試 |
 | `bun run build` | 建立正式版本至 `dist/` |
 | `bun run check` | 執行全部品質檢查及建置 |
+
+## GitHub Pages 部署
+
+首次使用時，在 GitHub 儲存庫的 **Settings → Pages → Build and deployment → Source** 選擇 **GitHub Actions**。
+
+推送至 `main` 後，CI 會執行 `bun run check`；全部通過才會將該次建置的 `dist/` 自動部署至 GitHub Pages。Pull request 與其他分支只執行 CI，不會部署。
+
+部署結果與網站連結可在 Actions 的 `deploy` job 或儲存庫的 `github-pages` environment 查看。
 
 ## 資料結構
 

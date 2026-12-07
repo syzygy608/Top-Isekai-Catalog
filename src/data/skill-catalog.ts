@@ -232,13 +232,33 @@ export const skillCatalog = {
     ]
   },
   "s21": {
-    "description": "每 10 秒釋放一次傷害係數為 1800% 的攻擊",
+    "description": "對其他玩家傷害增加 25%",
     "effects": [
       {
-        "type": "periodicDamage",
-        "value": 1800,
+        "type": "playerDamageUp",
+        "value": 25,
         "unit": "percent"
       }
     ]
-  }
+  },
+  "s22": {
+    "description": "技能傷害減少 18%",
+    "effects": [
+      {
+        "type": "skillDamageDown",
+        "value": 18,
+        "unit": "percent"
+      }
+    ]
+  },
+  "s23": {
+    "description": "普攻傷害減少 18%",
+    "effects": [
+      {
+        "type": "normalAttackDamageDown",
+        "value": 18,
+        "unit": "percent"
+      }
+    ]
+  },
 } satisfies Record<string, SkillDefinition>;

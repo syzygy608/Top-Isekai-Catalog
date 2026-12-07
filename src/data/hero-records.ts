@@ -150,6 +150,7 @@ export const heroRecords = [
     ],
     "tags": [
       "冰封王庭 S1",
+      "冰封王庭 S2",
       "失落之城 S1",
       "失落之城 S2",
       "跨服拍賣會"
@@ -796,7 +797,7 @@ export const heroRecords = [
     ],
     "synergyPartnerIds": [],
     "worldSkillIds": [
-      "s21",
+      "s01",
       "s09",
       "s08"
     ]
@@ -861,6 +862,70 @@ export const heroRecords = [
     ],
     "tags": [
       "失落之城 S3",
+      "S3 巨龍之寶"
+    ],
+    "synergyPartnerIds": []
+  },
+  {
+    "id": "Carlinne",
+    "name": "卡爾莉娜 Carlinne",
+    "faction": "wealth",
+    "rarity": "ssr",
+    "positions": [
+      "striker"
+    ],
+    "tacticalRoles": [
+      "assault"
+    ],
+    "worldSkillIds": [
+      "s01",
+      "s15",
+      "s05"
+    ],
+    "tags": [
+      "冰封王庭 S3",
+      "S3 預熱"
+    ],
+    "synergyPartnerIds": []
+  },
+  {
+    "id": "Yelena",
+    "name": "葉蓮娜 Yelena",
+    "faction": "truth",
+    "rarity": "ssr",
+    "positions": [
+      "striker"
+    ],
+    "tacticalRoles": [],
+    "worldSkillIds": [
+      "s01",
+      "s21",
+      "s22"
+    ],
+    "tags": [
+      "冰封王庭 S3",
+      "S3 商店"
+    ],
+    "synergyPartnerIds": []
+  },
+  {
+    "id": "Zenobia",
+    "name": "芝諾比婭 Zenobia",
+    "faction": "passion",
+    "rarity": "ssr",
+    "positions": [
+      "defender"
+    ],
+    "tacticalRoles": [
+      "rally"
+    ],
+    "worldSkillIds": [
+      "s01",
+      "s23",
+      "s02"
+    ],
+    "tags": [
+      "冰封王庭 S3",
       "S3 巨龍之寶"
     ],
     "synergyPartnerIds": []

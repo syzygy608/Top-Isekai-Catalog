@@ -2,8 +2,28 @@ import { expect, test } from 'bun:test';
 import { heroes } from '../src/data/heroes';
 import { heroRecords } from '../src/data/hero-records';
 import { skillCatalog } from '../src/data/skill-catalog';
-import type { Hero } from '../src/types/hero';
+import type { Hero, HeroRecord, SkillDefinition } from '../src/types/hero';
 import { validateHeroes, validateStoredData } from './validate-heroes';
+
+const heroFields: Omit<HeroRecord, 'worldSkillIds'> = {
+  id: 'fixture',
+  name: '測試角色',
+  faction: 'truth',
+  rarity: 'ssr',
+  positions: ['captain'],
+  tacticalRoles: [],
+  tags: [],
+  synergyPartnerIds: [],
+};
+const skill: SkillDefinition = {
+  description: '普攻傷害增加 20%',
+  effects: [{ type: 'normalAttackDamageUp', value: 20, unit: 'percent' }],
+};
+const record: HeroRecord = { ...heroFields, worldSkillIds: ['attack', 'attack', 'attack'] };
+const hero: Hero = {
+  ...heroFields,
+  worldSkills: ([1, 2, 3] as const).map((slot) => ({ ...skill, slot })),
+};
 
 test('accepts current data including repeated effects', () => {
   expect(validateHeroes(heroes)).toEqual([]);
@@ -11,33 +31,37 @@ test('accepts current data including repeated effects', () => {
 });
 
 test('stored data validates references but allows identical IDs in different slots', () => {
-  const record = structuredClone(heroRecords[0]!);
-  record.worldSkillIds = [record.worldSkillIds[0]!, record.worldSkillIds[0]!, record.worldSkillIds[0]!];
-  expect(validateStoredData([record], skillCatalog)).toEqual([]);
-  record.worldSkillIds[1] = 'missing';
-  expect(validateStoredData([record], skillCatalog).some((error) => error.includes('missing world skill'))).toBe(true);
+  const catalog = { attack: skill };
+  expect(validateStoredData([record], catalog)).toEqual([]);
+
+  const invalid = { ...record, worldSkillIds: ['attack', 'missing', 'attack'] };
+  expect(validateStoredData([invalid], catalog)).toContain('fixture slot 2 references missing world skill missing');
 });
 
 test('stored catalog rejects invalid effect values and codes', () => {
-  const invalid = structuredClone(skillCatalog) as Record<string, unknown>;
-  invalid['s01'] = { description: '測試技能', effects: [{ type: 'unknownEffect', value: Number.NaN }] };
-  const errors = validateStoredData(heroRecords, invalid);
-  expect(errors.some((error) => error.includes('invalid effect type'))).toBe(true);
+  const invalid = {
+    attack: {
+      description: skill.description,
+      effects: [{ type: 'unknownEffect' }, { type: 'normalAttackDamageUp', value: Number.NaN }],
+    },
+  };
+  const errors = validateStoredData([record], invalid);
+  expect(errors).toContain('attack has invalid effect type unknownEffect');
+  expect(errors).toContain('attack has invalid effect value');
 });
 
 test('reports duplicate ids, slots, invalid effects and missing partners', () => {
-  const invalid = structuredClone(heroes) as unknown[];
-  const first = invalid[0] as Record<string, unknown>;
-  const second = invalid[1] as Record<string, unknown>;
-  second.id = first.id;
+  const invalid = {
+    ...hero,
+    worldSkills: [
+      { ...skill, slot: 1, effects: [{ type: 'unknownEffect' }] },
+      { ...skill, slot: 1 },
+      { ...skill, slot: 3 },
+    ],
+    synergyPartnerIds: ['missing-id'],
+  };
 
-  const skills = first.worldSkills as Array<Record<string, unknown>>;
-  skills[1]!.slot = skills[0]!.slot;
-  const effects = skills[0]!.effects as Array<Record<string, unknown>>;
-  effects[0]!.type = 'unknownEffect';
-  first.synergyPartnerIds = ['missing-id'];
-
-  const errors = validateHeroes(invalid);
+  const errors = validateHeroes([invalid, hero]);
   expect(errors.some((error) => error.includes('duplicate hero id'))).toBe(true);
   expect(errors.some((error) => error.includes('duplicate world skill slot'))).toBe(true);
   expect(errors.some((error) => error.includes('invalid effect type'))).toBe(true);
@@ -45,8 +69,5 @@ test('reports duplicate ids, slots, invalid effects and missing partners', () =>
 });
 
 test('does not reject identical world skills in different slots', () => {
-  const repeated: Hero = structuredClone(heroes[0]!);
-  const skill = repeated.worldSkills[0]!;
-  repeated.worldSkills = ([1, 2, 3] as const).map((slot) => ({ ...structuredClone(skill), slot }));
-  expect(validateHeroes([repeated])).toEqual([]);
+  expect(validateHeroes([hero])).toEqual([]);
 });

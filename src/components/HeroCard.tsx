@@ -14,7 +14,7 @@ const factionAccents = {
 const rarityAccents = {
   ur: '#B14C8A',
   ssr: '#D4A843',
-  sr: '#9900FF',
+  sr: '#C58EFF',
   r: '#00FFFF',
 } as const;
 
@@ -59,9 +59,7 @@ export function HeroCard({ hero, partnerNames }: HeroCardProps) {
       </div>
 
       <div className="hero-card__effects">
-        <span className="hero-card__effects-label">
-          世界技能 <span className="mono">({hero.worldSkills.length})</span>
-        </span>
+        <span className="hero-card__effects-label">世界技能</span>
         <WorldSkillList worldSkills={hero.worldSkills} />
       </div>
 
